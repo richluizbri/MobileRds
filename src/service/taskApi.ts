@@ -1,0 +1,55 @@
+import { API_URL } from "../utils/constants";
+import { Task, TaskFormData } from "../types";
+
+export async function extractErrorMessage(response: Response, fallback: string): Promise<string> {
+    try {
+        const data = await response.json()
+        return data.error || fallback;
+    } catch {
+        return fallback;
+    }
+}
+
+export async function fetchAllTasks(signal?: AbortSignal): Promise<Task[]> {
+    const response = await fetch(API_URL, { signal })
+    if (!response.ok) throw new Error("Erro ao carregar tarefas")
+    return response.json()
+}
+
+export async function createTaskRequest(taskData: TaskFormData) {
+    const response = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...taskData, completed: false })
+    });
+    if (!response.ok) {
+        const message = await extractErrorMessage(response, "Erro ao criar tarefa")
+        throw new Error(message)
+    }
+    return response.json()
+
+}
+
+export async function updateTaskRequest(taskData: TaskFormData, id: number) {
+    const response = await fetch(`${API_URL}/${id}`, {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(taskData)
+    })
+
+    if(!response.ok) {
+        const message = await extractErrorMessage(response, "Erro ao atualizar tarefa")
+        throw new Error(message);
+    }
+    return response.json()
+}
+
+export async function toogleTaskRequest(id: number) {
+    const response = await fetch(`${API_URL}/${id}/toogle`, {
+        method: "PATCH",
+    })
+    if(!response.ok){
+        const message = await extractErrorMessage(response, "Erro ao mudar status de completa da tarefa")
+        throw new Error(message);
+    }
+}
